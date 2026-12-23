@@ -1,0 +1,1310 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>磁场实验室 · Ferrocell</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffcb7c;--muted:#929298;--stroke:#ffffff16;--space:clamp(16px,2.55vw,48px);--panel:clamp(214px,17.3vw,263px);--head:68px;--foot:115px}
+body{margin:0;height:100dvh;background:#000;color:#f1f0ed;font:14px/1.45 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;display:grid;grid-template-rows:var(--head) minmax(0,1fr) var(--foot);overflow:hidden;user-select:none;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:none;transition:background .14s,color .14s,border-color .14s;border-radius:8px;white-space:nowrap;padding:0}
+button:hover{color:#fff;background:#ffffff0f}
+button:active{background:#ffffff18}
+button:disabled{opacity:.36;cursor:default}
+button:focus-visible,input:focus-visible,g:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
+button[aria-pressed=true],button[aria-expanded=true]{background:#ffbd5d15;border-color:#ffbf6544;color:var(--gold)}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+[hidden]{display:none!important}
+header,.brand,.tools,h2,.switch,.hint,footer,#dock,#types{display:flex;align-items:center}
+header{padding:0 var(--space);justify-content:space-between}
+.brand{font-weight:600;font-size:18px;letter-spacing:.065em;gap:12px}
+#sigil{width:33px;height:33px;color:var(--gold);stroke-width:.95}
+.tools{gap:4px;color:#c7c7c9}
+.tools i{width:1px;height:17px;background:#ffffff24;margin:0 7px}
+.tools button,#showUI,#closeHelp{min-width:36px;height:36px;padding:0 8px;font-size:13px}
+main{min-height:0;display:grid;grid-template-columns:var(--panel) minmax(0,1fr) var(--panel);align-items:center;padding:0 var(--space);gap:4px}
+#stage{position:relative;display:grid;place-items:center;width:100%;height:100%;min-width:0;min-height:0;container-type:size}
+#square{position:relative;width:min(100cqw,100cqh);aspect-ratio:1;isolation:isolate}
+#cell,#markers{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#cell{cursor:crosshair}
+.locked #cell{cursor:grab}
+.drag #cell{cursor:grabbing}
+#markers{pointer-events:none}
+.marker{position:absolute;translate:-50% -50%;height:23px;width:23px;pointer-events:auto;border-radius:50%;background:#14120ec9;color:#ddd;border:1px solid #ffffff61;box-shadow:0 1px 6px #0005;cursor:move;touch-action:none;font:600 12px/1 "Segoe UI",sans-serif}
+.marker.active{color:var(--gold);border-color:var(--gold);z-index:1}
+.marker:hover{background:#171717;color:#fff;border-color:#fff}
+#orientation{position:absolute;right:10px;top:3px;pointer-events:none}
+#axes{width:clamp(78px,10vh,108px);height:auto;stroke:none;overflow:visible}
+#axes text{font-size:12px;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:#101010;pointer-events:none}
+#axes g[data-i]{cursor:pointer;pointer-events:all}
+#axes g:hover text{fill:#fff}
+.side{display:flex;flex-direction:column;gap:12px;max-height:100%;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#414142 transparent}
+section,dialog,#dock{background:#101011;border:1px solid var(--stroke);border-radius:16px}
+section,dialog{padding:clamp(14px,1.3vw,20px)}
+h2{font-size:15px;font-weight:600;gap:9px;margin:0 0 15px;line-height:24px;letter-spacing:.025em}
+h2>svg{color:#b7b6b3;width:17px}
+h3{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.055em;margin:0 0 9px}
+h2 button,#count{margin-left:auto}
+#count{font-size:12px;font-weight:400;letter-spacing:.06em;color:#acacb0}
+button.tiny{color:#919196;width:25px;height:25px;margin-right:-3px}
+.tiny svg{width:15px}
+.tiny:hover{color:#fff}
+#items{display:flex;flex-direction:column;gap:5px;max-height:calc(100dvh - var(--head) - var(--foot) - 350px);min-height:52px;overflow:auto;scrollbar-width:thin;scrollbar-color:#424143 transparent}
+.item{display:flex;border-radius:9px;align-items:center;padding:0 5px 0 0;border:1px solid transparent;min-height:52px;color:#bdbdc1;background:#ffffff05;gap:1px}
+.item.chosen{color:var(--gold);border-color:#d4994545;background:#ffbe5a10}
+.item button{width:25px;height:28px;color:#939294;flex-shrink:0}
+.item button:hover{color:white}
+.item svg{width:16px;height:16px}
+.item .pick{flex:1;justify-content:start;height:100%;text-align:left;gap:10px;color:inherit;padding:6px 0 6px 11px;font-size:13px}
+.pick svg{width:23px;height:23px;stroke-width:1.45}
+.pick em{font-style:normal;display:block;font-size:11px;color:#a2a1a2;margin-top:1px;white-space:nowrap}
+.item.off .pick{opacity:.55}
+#add{font-size:13px;font-weight:600;width:100%;margin:11px 0 9px;background:#ffca7b;color:#241908;height:36px}
+#add:hover{background:#ffda9d}
+#add svg{width:17px;stroke-width:2}
+small{display:block;font-size:12px;line-height:1.6;color:var(--muted)}
+#addTip{font-size:11.5px;text-align:center}
+.rule{height:1px;margin:18px 0;background:var(--stroke)}
+#presets{display:grid;gap:4px}
+#presets button{justify-content:flex-start;padding-left:3px;height:34px;font-size:13px;color:#d7d7db;gap:10px}
+#presets svg{width:31px;height:21px;stroke-width:1.15;color:#c9a574}
+#presets button:hover{color:var(--gold)}
+.range{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-items:center;color:#d0d0d2;font-size:13px;cursor:pointer}
+.range+.range{margin-top:8px}
+output{color:var(--gold);font:500 13px/1.45 "Segoe UI",sans-serif}
+input[type=range]{--v:50%;grid-column:1/-1;grid-row:2;appearance:none;width:100%;height:18px;margin:1px 0 0;outline-offset:0;background:linear-gradient(90deg,#e5b16d var(--v),#38383a var(--v)) center/100% 3px no-repeat}
+input[type=range]::-webkit-slider-thumb{appearance:none;background:#ffcf88;border-radius:50%;width:11px;height:11px;box-shadow:0 0 1px #000}
+input[type=range]::-moz-range-thumb{border:0;background:#ffcf88;border-radius:50%;width:11px;height:11px}
+input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 4px #ffce8324}
+.switch{justify-content:space-between;font-size:12px;color:#b9b9bf;cursor:pointer;margin-top:10px;min-height:20px}
+.switch input{appearance:none;width:29px;height:16px;border-radius:15px;background:#3e3e41;margin:0;padding:3px}
+.switch input:before{content:"";display:block;background:white;border-radius:50%;width:10px;height:10px;transition:transform .2s}
+.switch input:checked{background:#f6be72}
+.switch input:checked:before{transform:translateX(13px);background:#2a1c08}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:13px}
+#pair button{height:32px;font-size:12px;gap:4px}
+#pair button:not([aria-pressed=true]){border-color:#ffffff20;color:#d3d3d7}
+#pair svg{width:15px;height:15px}
+#pose .range{display:flex;gap:9px;white-space:nowrap;min-height:24px}
+#pose .range span{min-width:39px}
+#pose .range output{min-width:39px;text-align:right;color:#cdcdd1;font-size:12px}
+#pose .range input{min-width:15px}
+footer{flex-direction:column;gap:13px;justify-content:flex-start;padding-top:6px}
+#dock{padding:5px;border-radius:15px}
+#types{gap:4px}
+#types button,#listToggle,#lightToggle{height:45px;min-width:86px;font-size:13px;color:#c3c3c5;border-radius:10px;gap:9px}
+#types svg,#listToggle svg,#lightToggle svg{width:22px;height:22px;stroke-width:1.45}
+#dock button[aria-pressed=true],#dock button[aria-expanded=true]{color:var(--gold)}
+#dock button:hover{color:#fff}
+.hint{gap:19px;font-size:12px;color:#828286}
+.hint b{color:#b9b9bd;font-weight:400;margin-right:6px}
+#listToggle,#lightToggle,#touchHint,#showUI{display:none}
+dialog{margin:auto;width:min(435px,94vw);max-height:90dvh;padding:24px;color:#f1f0ec}
+dialog::backdrop,#shade{background:#0009}
+dialog p,dl{font-size:13px;color:#c9c9cf;line-height:1.8}
+dl{display:grid;grid-template-columns:auto 1fr;border-block:1px solid var(--stroke);padding:14px 0;gap:4px 14px}
+dd{margin:0}dt{color:var(--gold)}
+body.clean{display:block}
+.clean header,.clean .side,.clean footer,.clean #orientation,.clean #markers{display:none}
+.clean main{display:block;height:100%;padding:0}
+.clean #showUI{display:flex;position:fixed;top:16px;right:16px;color:#afafb1;opacity:.23}
+.clean #showUI:hover,.clean #showUI:focus-visible{opacity:1}
+@media(max-height:770px){
+ :root{--head:53px;--foot:90px}
+ section{padding:13px 14px}h2{margin-bottom:10px}.range+.range{margin-top:5px}
+ #pose .range{min-height:22px}.side{gap:9px}#pair{margin-bottom:10px}
+ footer{padding-top:0;gap:9px}#types button{height:40px}
+ #items{max-height:calc(100dvh - 465px)}
+}
+@media(max-width:977px),(max-height:635px){
+ :root{--space:16px;--head:56px;--foot:105px;--panel:245px}
+ main{display:block;padding:0}
+ #listToggle,#lightToggle{display:inline-flex;min-width:65px}
+ #dock{gap:6px}
+ #types{padding:0 5px;border-inline:1px solid var(--stroke)}
+ .side{display:none;position:fixed;z-index:4;bottom:calc(var(--foot) + 5px);width:min(288px,93vw);max-height:calc(100dvh - var(--foot) - 16px);border-radius:16px;overscroll-behavior:contain}
+ #left{left:var(--space)}#right{right:var(--space)}
+ .side.open{display:flex}
+ #shade{position:fixed;z-index:3;inset:0 0 var(--foot)}
+ #items{max-height:240px}
+ #orientation{right:10px}
+}
+@media(max-width:660px){
+ :root{--space:12px;--foot:104px}
+ .brand{font-size:15px;gap:7px}#sigil{width:26px}
+ .tools{gap:0}.tools button{min-width:31px;padding:0 6px}
+ .tools i,#reset span{display:none}
+ #dock{width:min(466px,96vw);justify-content:space-between;gap:0;padding:4px}
+ #dock button{min-width:0;flex:1;font-size:11px;flex-direction:column;height:50px;gap:3px;border-radius:8px}
+ #types{flex:5;gap:1px;padding:0 3px}
+ #types svg,#dock button svg{width:20px;height:20px}
+ #mouseHint{font-size:10px;gap:6px}#mouseHint b{margin-right:3px}
+ #axes{width:70px}
+}
+@media(pointer:coarse){#touchHint{display:flex}#mouseHint{display:none}}
+@media(max-height:510px){:root{--head:42px;--foot:65px}#mouseHint,#touchHint{display:none}#dock{padding:3px}#dock button{height:42px}#axes{width:70px}}
+@media(max-width:977px),(max-height:635px){
+ #shade{background:transparent}
+ .side.open{background:#101011;border:1px solid var(--stroke);gap:0}
+ .side.open section{background:transparent;border:none;border-radius:0}
+ .side.open section+section{border-top:1px solid var(--stroke)}
+}
+@media(max-width:977px) and (orientation:portrait){
+ :root{--tray:min(36dvh,322px)}
+ .side.open{width:min(460px,calc(100% - 2 * var(--space)));max-height:var(--tray);inset-inline:0!important;margin:auto}
+ body:has(.side.open) #stage{height:calc(100% - var(--tray) - 9px)}
+ body:has(.side.open) #orientation{display:none}
+ #items{max-height:170px}
+ #presets{grid-template-columns:repeat(3,1fr)}
+ #presets button{flex-direction:column;font-size:11px;height:46px;gap:2px}
+ .side.open section{padding:13px 16px}
+ .side.open h2{margin-bottom:9px}
+ .side.open .range+.range{margin-top:5px}
+ .side.open .rule{margin:10px 0}
+ #addTip{display:none}
+ #add{margin-bottom:2px}
+}
+@media(orientation:landscape) and (max-width:977px),(orientation:landscape) and (max-height:635px){
+ body:has(.side.open) #stage{width:calc(100% - 310px)}
+ body:has(#left.open) #stage{margin-left:auto}
+ body:has(.side.open) #orientation{display:none}
+}
+@media(pointer:fine){.clean:not(.drag) #cell{cursor:none}}
+
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="show" viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.2"/></symbol>
+<symbol id="hide" viewBox="0 0 24 24"><path d="M3 3l18 18M4.6 9.1 2 12q5.4 8.1 12.8 6.7M8.8 5.5Q16 3.5 22 12l-2.6 3.1"/></symbol>
+<symbol id="push" viewBox="0 0 24 24"><path d="m10 3 11 11M12 5l-6 7-3 .5 8.5 8.5.5-3 7-6M7 17l-5 5"/></symbol>
+<symbol id="follow" viewBox="0 0 24 24"><path d="M4 3l16 8-7 2-2 7Z"/></symbol>
+<symbol id="flip" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="return" viewBox="0 0 24 24"><path d="M4 10a8.2 8.2 0 1 1 1.3 7M4 4v6h6"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h9m5 0h4M3 17h4m5 0h9"/><circle cx="14.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+<symbol id="bulb" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></symbol>
+</defs></svg>
+<header>
+ <div class="brand"><svg viewBox="-18 -18 36 36" id="sigil" aria-hidden="true"><ellipse rx="10.7" ry="7" cx="5" transform="rotate(0)"/><ellipse rx="10.7" ry="7" cx="5" transform="rotate(36)"/><ellipse rx="10.7" ry="7" cx="5" transform="rotate(72)"/><ellipse rx="10.7" ry="7" cx="5" transform="rotate(108)"/><ellipse rx="10.7" ry="7" cx="5" transform="rotate(144)"/><ellipse rx="10.7" ry="7" cx="5" transform="rotate(180)"/><ellipse rx="10.7" ry="7" cx="5" transform="rotate(216)"/><ellipse rx="10.7" ry="7" cx="5" transform="rotate(252)"/><ellipse rx="10.7" ry="7" cx="5" transform="rotate(288)"/><ellipse rx="10.7" ry="7" cx="5" transform="rotate(324)"/></svg>磁场实验室</div>
+ <div class="tools">
+  <button id="help" title="操作说明 · ?" aria-label="操作说明"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.64 2.64 0 1 1 4.1 2.35Q12 12 12 14m0 2.5v.15"/></svg></button>
+  <button id="reset" title="恢复初始场景" aria-label="恢复初始场景"><svg aria-hidden="true"><use href="#return"/></svg><span>重置</span></button>
+  <i></i>
+  <button id="hideUI" title="隐藏界面 · H" aria-label="隐藏界面"><svg aria-hidden="true"><use href="#hide"/></svg></button>
+  <button id="full" title="全屏 · F" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+ </div>
+</header>
+<main>
+ <aside id="left" class="side">
+  <section>
+   <h2><svg aria-hidden="true"><use href="#layers"/></svg> 磁铁<span id="count"></span></h2>
+   <div id="items" aria-label="磁铁列表"></div>
+   <button id="add"><svg aria-hidden="true"><use href="#plus"/></svg> 添加磁铁</button>
+   <small id="addTip">添加后，已有磁铁会固定在原位。</small>
+   <div class="rule"></div>
+   <h3>快速布置</h3>
+   <div id="presets">
+    <button title="用两块同向圆片替换当前布置"><svg viewBox="0 0 34 22"><circle cx="10" cy="11" r="6"/><circle cx="24" cy="11" r="6"/><path d="M10 8v6m-3-3h6M24 8v6m-3-3h6"/></svg>同向双磁铁</button>
+    <button title="用两块反向圆片替换当前布置"><svg viewBox="0 0 34 22"><circle cx="10" cy="11" r="6"/><circle cx="24" cy="11" r="6"/><path d="M10 8v6m-3-3h6m8 0h6"/></svg>反向双磁铁</button>
+    <button title="用四块极性相间的圆片替换当前布置"><svg viewBox="0 0 34 22"><circle cx="11" cy="5.8" r="4.1" fill="currentColor"/><circle cx="23" cy="5.8" r="4.1"/><circle cx="11" cy="16.2" r="4.1"/><circle cx="23" cy="16.2" r="4.1" fill="currentColor"/></svg>四角交替</button>
+   </div>
+  </section>
+ </aside>
+ <div id="stage">
+  <div id="square">
+   <canvas id="cell" aria-label="磁流体观察片。移动鼠标定位，左键拖动旋转，右键拖动滚转，滚轮改变距离。"></canvas>
+   <div id="markers"></div>
+  </div>
+  <div id="orientation"><svg id="axes" viewBox="-56 -56 112 112" aria-label="点击轴端切换朝向" role="group"></svg></div>
+ </div>
+ <aside id="right" class="side">
+  <section>
+   <h2><svg aria-hidden="true"><use href="#bulb"/></svg> 观察片<button id="clearLight" class="tiny" title="重置灯珠、浓度和底光" aria-label="重置观察片"><svg aria-hidden="true"><use href="#return"/></svg></button></h2>
+   <label class="range" title="改变边缘点光源的数量，单灯也能产生完整的弧线"><span>环形灯珠</span><input type="range" id="lamps" aria-label="环形灯珠" min="1" max="48" value="15"><output for="lamps"></output></label>
+<label class="range" title="相对颗粒浓度。过高时光带变宽、透光下降，零浓度时只显示玻璃"><span>磁流体浓度</span><input type="range" id="density" aria-label="磁流体浓度" min="0" max="300" value="100"><output for="density"></output></label>
+<label class="range" title="只调节被照亮的玻璃和灯珠，零时为黑底"><span>玻璃底光</span><input type="range" id="glass" aria-label="玻璃底光" min="0" max="100" value="38"><output for="glass"></output></label>
+   <label class="switch">滚转时联动环灯<input id="link" type="checkbox" checked></label>
+  </section>
+  <section id="pose">
+   <h2><svg aria-hidden="true"><use href="#tune"/></svg> <span id="current"></span><button id="home" class="tiny" title="当前磁铁恢复初始姿态、距离和磁力 · R" aria-label="重置当前磁铁姿态"><svg aria-hidden="true"><use href="#return"/></svg></button></h2>
+   <div id="pair"><button id="pin" title="固定或跟随鼠标 · 空格" aria-pressed="false"><svg aria-hidden="true"><use href="#push"/></svg> 固定位置</button><button id="reverse" title="反转所选磁铁的磁化方向 · V" aria-pressed="false"><svg aria-hidden="true"><use href="#flip"/></svg> 反转磁极</button></div>
+   <label class="range" title="相对磁矩强度"><span>磁力</span><input type="range" id="strength" aria-label="磁力" min="0" max="250" value="100"><output for="strength"></output></label>
+<label class="range" title="磁铁与观察片的相对距离"><span>距离</span><input type="range" id="distance" aria-label="距离" min="58" max="168" value="100"><output for="distance"></output></label>
+<label class="range" title="绕 Y 轴旋转"><span>偏航 Y</span><input type="range" id="yaw" aria-label="偏航 Y" min="-180" max="180" value="0"><output for="yaw"></output></label>
+<label class="range" title="绕 X 轴旋转"><span>俯仰 X</span><input type="range" id="pitch" aria-label="俯仰 X" min="-90" max="90" value="0"><output for="pitch"></output></label>
+<label class="range" title="绕 Z 轴旋转"><span>滚转 Z</span><input type="range" id="roll" aria-label="滚转 Z" min="-180" max="180" value="0"><output for="roll"></output></label>
+  </section>
+ </aside>
+</main>
+<footer>
+ <nav id="dock">
+  <button id="listToggle" title="磁铁列表" aria-label="磁铁列表" aria-expanded="false"><svg aria-hidden="true"><use href="#layers"/></svg><span>磁铁</span></button>
+  <div id="types" role="group" aria-label="磁铁类型">
+   <button aria-pressed="true" title="圆片 · 1"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="9" rx="9.5" ry="4.8"/><path d="M2.5 9v6a9.5 4.8 0 0 0 19 0V9"/></svg><span>圆片</span></button>
+   <button title="条形 · 2"><svg viewBox="0 0 24 24"><g transform="rotate(-35 12 12)"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M12 7v10M2 14h20"/></g></svg><span>条形</span></button>
+   <button title="圆环 · 3"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="10" rx="10" ry="6"/><ellipse cx="12" cy="10" rx="4.6" ry="2.7"/><path d="M2 10v4a10 6 0 0 0 20 0v-4"/></svg><span>圆环</span></button>
+   <button title="马蹄形 · 4"><svg viewBox="0 0 24 24"><path d="M3.5 4h5v9a3.5 3.5 0 0 0 7 0V4h5v9a8.5 8.5 0 0 1-17 0ZM3.5 9h5M15.5 9h5"/></svg><span>马蹄形</span></button>
+   <button title="四极阵列 · 5"><svg viewBox="0 0 24 24"><circle cx="6.8" cy="6.8" r="3.6"/><circle cx="17.2" cy="6.8" r="3.6"/><circle cx="6.8" cy="17.2" r="3.6"/><circle cx="17.2" cy="17.2" r="3.6"/></svg><span>四极</span></button>
+  </div>
+
+  <button id="lightToggle" title="观察片与姿态" aria-label="观察片与姿态" aria-expanded="false"><svg aria-hidden="true"><use href="#tune"/></svg><span>调节</span></button>
+ </nav>
+ <div id="mouseHint" class="hint"><span><b>移动</b>定位</span><span><b>左拖</b>转向</span><span><b>右拖</b>滚转</span><span><b>滚轮</b>距离</span><span><b>空格</b>固定</span></div>
+ <div id="touchHint" class="hint">轻点定位　单指旋转　双指滚转或缩放</div>
+</footer>
+<div id="shade" hidden></div>
+<button id="showUI" title="显示界面 · H" aria-label="显示界面"><svg aria-hidden="true"><use href="#show"/></svg></button>
+<dialog id="guide">
+ <h2>操作说明<button id="closeHelp" aria-label="关闭说明"><svg aria-hidden="true"><use href="#close"/></svg></button></h2>
+ <p>先把磁铁移到想要的位置，按空格固定。点「添加磁铁」放入下一块。列表里选中磁铁后，可以单独换形状、反转磁极或隐藏它。快速布置会替换现有磁铁。</p>
+ <dl><dt>移动 / 中键拖动</dt><dd>鼠标跟随 / 手动平移</dd>
+ <dt>左拖 / 右拖</dt><dd>偏航、俯仰 / 滚转</dd>
+ <dt>X、Y、Z + 拖动</dt><dd>绕单轴旋转，按 Shift 微调</dd>
+ <dt>滚轮 / 点击轴标</dt><dd>改变距离 / 对齐朝向</dd>
+ <dt>1 – 5 / A / V</dt><dd>切换形状 / 添加 / 反转</dd>
+ <dt>R / Home</dt><dd>恢复当前姿态 / 居中</dd>
+ <dt>H / F</dt><dd>隐藏界面 / 全屏</dd></dl>
+ <p>触屏可轻点定位，单指转向，双指滚转或缩放。多块磁铁时，拖动编号可移动任意一块。</p>
+ <p>灯珠从玻璃边缘照射。磁场越强，颗粒链越容易取向。浓度是相对值，调高时光带变宽，透光减弱。调至零可单看玻璃，底光为零可单看磁纹。</p>
+ <small>按磁偶极子叠加与定向散射近似成像。只模拟光纹，不计算磁铁之间的机械运动。单独反转一块孤立磁铁，稳定后的光纹基本相同。</small>
+</dialog>
+<script type="x-shader/x-vertex" id="vertex">
+#version 300 es
+out vec2 uv;
+void main(){
+  vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+  uv=p;
+  gl_Position=vec4(p*2.-1.,0.,1.);
+}
+</script>
+<script type="x-shader/x-fragment" id="solve">
+#version 300 es
+precision highp float;
+precision highp sampler2D;
+in vec2 uv;
+out vec4 state;
+uniform sampler2D last;
+uniform sampler2D baseField;
+uniform bool accumulate;
+uniform vec2 span;
+uniform vec3 source[128];
+uniform int count;
+uniform float dt;
+uniform bool fresh;
+
+void main(){
+  vec3 P=vec3((uv-.5)*span,0.);
+  vec3 B=vec3(0.);
+  for(int i=0;i<64;i++){
+    if(i>=count)break;
+    vec3 r=P-source[2*i],m=source[2*i+1];
+    float iR=inversesqrt(dot(r,r));
+    vec3 n=r*iR;
+    B+=(3.*dot(m,n)*n-m)*iR*iR*iR;
+  }
+  // Sum signed fields in world coordinates, before any nonlinear optics.
+  B+=texelFetch(baseField,ivec2(gl_FragCoord.xy),0).xyz;
+  if(accumulate){state=vec4(B,0.);return;}
+  float strength=length(B);
+  if(strength<.00001) strength=0.;
+  vec3 direction=B/max(1.e-8,strength);
+  if(strength==0.)direction=vec3(0.);
+  if(fresh){state=vec4(direction,strength);return;}
+  // Keep the local alignment in film coordinates. Stronger fields align faster.
+  vec4 old=texelFetch(last,ivec2(gl_FragCoord.xy),0);
+  float tau=.022+.135/(1.+strength*7.6);
+  float a=1.-exp(-dt/tau);
+  state.xyz=mix(old.xyz,direction,a);
+  state.w=mix(old.w,strength,1.-exp(-dt/(tau*.72)));
+}
+</script>
+<script type="x-shader/x-fragment" id="light">
+#version 300 es
+precision highp float;
+precision highp sampler2D;
+in vec2 uv;
+out vec4 value;
+uniform sampler2D field;
+uniform vec2 span;
+uniform float pixel;
+uniform float density;
+uniform vec4 lamp[48];
+uniform int lamps;
+float gauss(float x){return exp2(-x*x);}
+float hash(vec2 p){
+  vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));v+=dot(v,v.yzx+33.33);
+  return fract((v.x+v.y)*v.z);
+}
+float variation(vec2 p){
+  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y)-.5;
+}
+void main(){
+  vec4 m=texture(field,uv);
+  vec2 p=(uv-.5)*span;
+  float order=clamp(length(m.xyz),0.,1.);
+  vec3 n=m.xyz/max(.00001,order);
+  vec3 V=normalize(vec3(-p,22.));
+  float v=dot(n,V);
+  float B=m.w;
+  vec2 gx=dFdx(n.xy),gy=dFdy(n.xy);
+  vec2 gv=vec2(dFdx(v),dFdy(v));
+  // A light is reflected into the eye wherever the local chain axis lies
+  // perpendicular to the half-vector. Use the screen gradient for antialiasing.
+  float core=0., narrow=0., scatter=0., wing=0.,crossing=0., haloSum=0.;
+  float micro=variation(p*4.2)+.48*variation(p*11.2)+.26*variation(p*27.);
+  float seed=variation(p*1.52);
+  float excess=max(0.,density-1.);
+  float opacity=(1.-exp(-1.27*density))/(1.-exp(-1.27));
+  float transmission=exp(-.88*excess);
+  float width=.78+.22*density;
+  float haloAngle=(.203+.113*smoothstep(.42,1.5,B))*width;
+  if(length(p)>4.04||B<.02||density==0.){value=vec4(0.);return;}
+  for(int i=0;i<48;i++){
+    if(i>=lamps)break;
+    vec4 led=lamp[i];
+    float dist=max(.00001,length(led.xy-p));
+    vec2 L=(led.xy-p)/dist;
+    float F=v+led.w*dot(n.xy,L);
+    vec2 g=gv+led.w*(vec2(dot(gx,L),dot(gy,L))-pixel*(n.xy-L*dot(n.xy,L))/dist);
+    float grad=length(g);
+    float sigma=sqrt(5.5e-7+grad*grad*(.189+.000011/(pixel*pixel)))*(1.+.37*excess);
+    float focus=gauss((F+.0012*micro*v)/sigma);
+    float halo=gauss(F/(.036*width));
+    float hazy=gauss(F/haloAngle);
+    float tangent=dot(n.xy,vec2(-L.y,L.x));
+    float angle=.055*tangent+.019*v;
+    float sub=gauss((F+angle+(.019+.004*micro)*v)/(.001+sigma))+.73*gauss((F-.7*angle-(.031+.008*seed)*v)/(.0011+sigma));
+    sub+=.47*gauss((F-.077*tangent+(.118+.01*micro)*v)/(.0014+sigma));
+    float band=led.z*(.88+.14*abs(tangent)+.125*seed);
+    float center=band*focus;
+    float hot=gauss(F/.027)*band;
+    crossing+=haloSum*hot;
+    haloSum+=hot;
+    core+=center;
+    narrow+=band*halo;
+    scatter+=band*hazy;
+    wing+=band*sub;
+  }
+  float weight=smoothstep(.03,.196,B);
+  float h=1.-exp(-3.8*B);
+  float edge=(1.-exp(-5.4*B))*sqrt(smoothstep(.024,.118,B));
+  float clean=smoothstep(.58,.995,order);
+  float bulk=(.13-.056*smoothstep(.72,1.3,B))*scatter*h*weight;
+  bulk+=.117*gauss((abs(v)-.734)/.135)*smoothstep(.58,1.1,B)*min(1.,float(lamps)/12.);
+  float ribs=(.061*narrow+.251*crossing)*edge;
+  float thread=(.425*core+.064*wing)*edge;
+  float shine=bulk*(.43+.57*order)/(1.+.32*excess)+(ribs*(.18+.82*clean)+thread*clean)*transmission;
+  shine*=opacity*(1.+.10*micro)*(1.-smoothstep(3.94,4.04,length(p)));
+  value=vec4(shine,0.,0.,1.);
+}
+</script>
+<script type="x-shader/x-fragment" id="crystal">
+#version 300 es
+precision highp float;
+in vec2 uv;
+out vec4 color;
+uniform vec2 span;
+uniform float pixel,density,glass,phase;
+uniform int lamps;
+const float TAU=6.28318530718;
+float noise(vec2 p){
+  vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));v+=dot(v,v.yzx+33.33);
+  return fract((v.x+v.y)*v.z);
+}
+float haze(vec2 p){
+  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(noise(i),noise(i+vec2(1,0)),f.x),mix(noise(i+vec2(0,1)),noise(i+1.),f.x),f.y)-.5;
+}
+float sq(float x){return x*x;}
+float peak(float x){return 1./(1.+x*x);}
+void main(){
+  vec2 p=(uv-.5)*span;
+  float r=length(p),e=4.10-r;
+  if(glass==0.||e<-.20){color=vec4(0.,0.,0.,1.);return;}
+  float n=float(lamps),ang=atan(p.y,p.x+.0000001);
+  float t=(ang-phase)*n/TAU;
+  float delta=(fract(t+.5)-.5)*TAU/n;
+  // The glass and the magnetic highlights share the same physical emitters.
+  float u=4.-r*cos(delta),v=r*sin(delta),d2=u*u+v*v;
+  float node=1./(1.+d2/sq(max(.031,pixel*1.32)));
+  float flare=1./(1.+d2*58.);
+  float streak=peak(v/.017)*peak(u/.123)+peak(v/.142)*peak(u/.012);
+  float edge=smoothstep(-pixel,pixel,e);
+  float ambient=min(1.38,sqrt(n/15.));
+  float fog=0.;
+  for(int i=0;i<48;i++){
+    if(i>=lamps) break;
+    float a=phase+float(i)*TAU/n;
+    vec2 d=vec2(cos(a),sin(a));
+    float x=4.-dot(d,p),y=dot(vec2(-d.y,d.x),p);
+    float lobe=peak(y/(.065+.33*max(0.,x)));
+    fog+=(.31*lobe*lobe*smoothstep(-.02,.045,x)+.158*peak(y/.55))/(1.+1.45*x*x);
+  }
+  float grain=noise(floor(gl_FragCoord.xy))-.5;
+  float clouds=haze(p*3.8)+.6*haze(p*12.5)+.46*haze(p*31.);
+  float dust=pow(noise(floor(p*95.)),178.)*peak(2.2*length(fract(p*95.)-.5));
+  float rim=.82*peak((e-.024)/max(.006,pixel*.69))+.18*peak((e-.055)/.009)+.132*peak((e-.151)/.012);
+  rim*=.69+.15*cos(ang*3.2+1.)+.28*flare+.09*clouds;
+  float absorption=exp(-.37*(density-1.));
+  float hazeLevel=(.113+.126*pow(r/4.1,3.)+.145*peak(e/.22))*ambient;
+  float scatter=(.56+.44*min(1.8,density))*(hazeLevel+.95*fog*min(1.1,15./n));
+  scatter*=1.+.093*clouds+.057*grain+.27*dust;
+  float base=edge*(absorption*scatter+rim*ambient);
+  float a=glass*(base+(.78*flare+.2*streak)*(.42+.58*edge)+3.9*node);
+  vec3 rgb=vec3(a,a*(.57+.26*a),a*(.117+.32*a*a));
+  rgb+=vec3(grain*.0065)*edge*min(glass*5.,1.);
+  color=vec4(clamp(rgb,0.,1.),1.);
+}
+</script>
+<script type="x-shader/x-fragment" id="finish">
+#version 300 es
+precision highp float;
+precision highp sampler2D;
+in vec2 uv;
+out vec4 color;
+uniform sampler2D emission;
+uniform sampler2D plate;
+uniform vec2 span;
+uniform float pixel;
+float readLight(float d){
+  return textureLod(emission,uv,clamp(log2(d/pixel),0.,7.)).r;
+}
+float grain(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+void main(){
+  float line=textureLod(emission,uv,0.).r;
+  float thin=readLight(.032);
+  float close=readLight(.105);
+  float bloom=readLight(.265);
+  float wide=readLight(.56);
+  float energy=.85*line+.133*thin+.09*close+.17*bloom+.132*wide;
+  float bright=energy*1.14;
+  float excess=max(0.,bright-1.6);
+  bright=min(bright,1.6)+excess/(1.+.84*excess);
+  vec3 rgb=vec3(bright,bright*(.531+.086*bright),.029*bright+.097*bright*bright+.008*bright*bright*bright);
+  float detail=clamp((line-close)*1.4,0.,1.);
+  rgb.gb+=detail*vec2(.066,.06);
+  rgb+=vec3(1.,.71,.29)*(grain(gl_FragCoord.xy)-.5)*.017*smoothstep(.002,.22,energy);
+  vec3 amber=texture(plate,uv).rgb;
+  float inside=1.-smoothstep(4.,4.08,length((uv-.5)*span));
+  color=vec4(amber+(1.-amber)*clamp(rgb,0.,1.)*inside,1.);
+}
+</script>
+<script>
+(()=>{
+'use strict';
+// The sheet lies at z=0. Integrate each magnet as a set of oriented volume elements.
+// All field, time and light calculations run in relative units.
+const {sin,cos,hypot,exp,sqrt,min,max,atan2,abs,PI}=Math;
+const deg=PI/180,TAU=2*PI;
+const bound=(v,a,b)=>min(b,max(a,v));
+function multiply([x,y,z,w],[a,b,c,d]){
+  return [w*a+x*d+y*c-z*b,w*b-x*c+y*d+z*a,w*c+x*b-y*a+z*d,w*d-x*a-y*b-z*c];
+}
+const unit=q=>{const l=hypot(...q);return q.map(x=>x/l)};
+function axis(i,a){
+  const t=[0,0,0,cos(a*.5)];t[i]=sin(a*.5);return t;
+}
+function rot(q,[u,v,w]){
+  const [x,y,z,r]=q,a=2*(y*w-z*v),b=2*(z*u-x*w),c=2*(x*v-y*u);
+  return [u+r*a+y*c-z*b,v+r*b+z*a-x*c,w+r*c+x*b-y*a];
+}
+function geometry(type){
+  const nodes=[];
+  function point(x,y,z,mx,my,mz){nodes.push([[x,y,z],[mx,my,mz]])}
+  function ring(x,y,z,r,n,sum,phase=0){
+    for(let i=0;i<n;i++){
+      const a=i*TAU/n+phase;
+      point(x+r*cos(a),y+r*sin(a),z,0,0,sum/n);
+    }
+  }
+  if(type===0){
+    // Axially magnetized disk, two radial quadrature nodes in each slice.
+    for(let z of [-.073,.073]){
+      ring(0,0,z,.19,7,.24,z*3);
+      ring(0,0,z,.38,13,.26,-z*3);
+    }
+  }else if(type===1){
+    // Rectangular bar, magnetization along the long dimension.
+    for(let i=0;i<11;i++)for(let y of [-.145,.145])for(let z of [-.12,.12])
+      point((i-5)*.236,y,z,1.65/44,0,0);
+  }else if(type===2){
+    // An annulus. Both the hole and the axial return field affect the pattern.
+    ring(0,0,0,1.02,29,.61);
+    ring(0,0,0,1.32,35,.79,.085);
+  }else if(type===3){
+    // A horseshoe: flux travels up one leg and down the other.
+    for(let i=0;i<6;i++)for(let y of [-.12,.12]){
+      const z=.53-i*.2;
+      point(y,-1.02,z,0,0,.067);
+      point(y, 1.02,z,0,0,-.067);
+    }
+    for(let i=0;i<10;i++)for(let y of [-.12,.12])
+      point(y,(i-4.5)*.204,-.57,0,-.068,0);
+  }else{
+    // Four alternating axial poles on a common support.
+    for(let x of [-.84,.84])for(let y of [-.84,.84])ring(x,y,0,.21,10,x*y>0?.39:-.39);
+  }
+  return nodes;
+}
+const magnets=Array.from({length:5},(_,i)=>geometry(i));
+
+const $=id=>document.getElementById(id);
+const empty={count:0},limit=8,diameter=8.78;
+const s={span:[diameter,diameter],lights:new Float32Array(48*4),points:new Float32Array(limit*64*6),
+  lampCount:15,phase:PI/2,glass:.38,density:1,linked:true,dt:.016,fresh:true};
+const bodies=[];
+function magnet(id,x=0,y=0,sign=1,type=0){
+  return {id,x,y,sign,type,z:1,q:[0,0,0,1],strength:1,locked:false,visible:true};
+}
+let model=magnet(1);bodies.push(model);
+function transform(body){
+  const {q,x,y,z,type,strength,sign}=body;
+  const signature=[type,x,y,z,strength*sign,...q].join(',');
+  if(body.signature===signature)return;
+  const nodes=magnets[type],points=new Float32Array(nodes.length*6);
+  // Keep the closest volume element below the glass, even for tilted bars.
+  let top=-10;
+  for(let i=0;i<nodes.length;i++){
+    const [pos,m]=nodes[i],r=rot(q,pos);
+    points.set(r,6*i);
+    points.set(rot(q,m).map(v=>v*strength*sign),6*i+3);
+    top=max(top,r[2]);
+  }
+  const base=[.987,.948,.675,1.06,.836][type];
+  const nearest=top+(type===2?.36:.26);
+  const h=nearest+max(.14,base-nearest)*Math.pow(z,1.22);
+  for(let j=0;j<points.length;j+=6){points[j]+=x;points[j+1]+=y;points[j+2]-=h}
+  Object.assign(body,{signature,points,count:nodes.length});
+}
+function prepare(){
+  s.fixed=[];s.current=empty;s.count=0;
+  for(const b of bodies){
+    if(!b.visible)continue;
+    transform(b);s.points.set(b.points,s.count*6);s.count+=b.count;
+    if(b===model)s.current=b;else s.fixed.push(b);
+  }
+  s.key=s.fixed.map(b=>b.signature).join('|');
+  // Above 15 lamps, keep the total luminous flux nearly constant. This
+  // preserves the individual caustics on crowded, high-field plates.
+  const L=s.lights,n=s.lampCount,exposure=min(1.65,(15/n)**(n>15?.94:.6));
+  for(let i=0;i<n;i++){
+    const t=i*TAU/n,a=t+s.phase;
+    L[4*i]=4*cos(a);L[4*i+1]=4*sin(a);
+    L[4*i+2]=(.99+.094*sin(5*t-.7)+.1*cos(3*t+.55)+.046*sin(7*t+1.2))*exposure;
+    L[4*i+3]=.823+.022*sin(2*t+.8)+.016*sin(5*t-.2);
+  }
+  return s;
+}
+function angles(){
+  const X=rot(model.q,[1,0,0]),Y=rot(model.q,[0,1,0]),Z=rot(model.q,[0,0,1]);
+  const singular=abs(Y[2])>.9999995;
+  const yaw=singular?0:atan2(-X[2],Z[2]);
+  const pitch=Math.asin(bound(Y[2],-1,1));
+  const roll=singular?atan2(X[1],X[0]):atan2(-Y[0],Y[1]);
+  return [yaw,pitch,roll].map(v=>Math.round(v/deg));
+}
+function twist(y,x,z){
+  const n=hypot(x,y,z);
+  if(n<1e-8)return;
+  const k=sin(n*.5)/n;
+  model.q=unit(multiply([x*k,y*k,z*k,cos(n*.5)],model.q));
+  if(s.linked)s.phase=(s.phase+z)%TAU;
+  updatePose();
+}
+function snap(i){
+  model.q=i===0?axis(1,PI/2):i===1?axis(0,PI/2):axis(2,0);
+  updatePose();
+}
+function distance(value){model.z=bound(value,.58,1.68);updatePose()}
+function project(b){
+  const f=min(1,3.85/max(.001,hypot(b.x,b.y)));b.x*=f;b.y*=f;
+}
+function arrangement(mode){
+  bodies.length=0;
+  if(mode===0)bodies.push(magnet(1));
+  else if(mode===3){
+    for(const [x,y] of [[-1,1],[1,1],[1,-1],[-1,-1]])
+      bodies.push(magnet(bodies.length+1,x*1.11,y*1.11,-x*y));
+  }else bodies.push(magnet(1,-1.18),magnet(2,1.18,0,mode===1?1:-1));
+  model=bodies[bodies.length-1];
+  for(const b of bodies)b.locked=mode!==0;
+  s.linked=mode===0;
+}
+function appendMagnet(){
+  if(bodies.length>=limit)return;
+  for(const b of bodies)b.locked=true;
+  // Choose a free spot without moving the pinned magnets.
+  let best=-Infinity,x=0,y=0;
+  for(let ring=0;ring<=3;ring++)for(let i=0;i<24;i++){
+    const r=[2.16,1.65,2.64,0][ring],a=i*TAU/24,u=r*cos(a),v=r*sin(a);
+    const closest=min(...bodies.map(b=>hypot(b.x-u,b.y-v)));
+    const score=min(closest,2.16)-.12*abs(r-2.16)-.02*abs(v)-.0001*i;
+    if(score>best){best=score;x=u;y=v}
+  }
+  let id=1;while(bodies.some(b=>b.id===id))id++;
+  const next=magnet(id,x,y,model.sign,model.type);
+  next.z=model.z;next.strength=model.strength;next.q=model.q.slice();
+  bodies.push(next);model=next;
+  s.linked=false;
+}
+
+// Orientation widget. Depth sorting keeps the nearest axis handle on top.
+const svgNS='http://www.w3.org/2000/svg';
+function element(tag,attrs){
+  const el=document.createElementNS(svgNS,tag);
+  for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+  return el;
+}
+const widgets=Array.from({length:6},(_,index)=>{
+  const i=index%3,front=index<3;
+  const color=['#ea8574','#9cc984','#78aeea'][i];
+  const group=element('g',front?{'data-i':i,'aria-label':['沿 X 轴侧放','沿 Y 轴侧放','Z 轴正视'][i],role:'button',tabindex:'0'}:{'pointer-events':'none'});
+  const line=element('line',{x1:0,y1:0,stroke:color,'stroke-width':front?1.65:1.05,'pointer-events':'none'});
+  const dot=element('circle',{r:front?10.5:3,fill:front?color:'#191919',stroke:color,'stroke-width':front?0:1});
+  const label=element('text',{});
+  if(front){
+    const hit=element('circle',{r:16,fill:'transparent','pointer-events':'all'});
+    group.append(hit);
+  }
+  group.append(line,dot);
+  if(front){
+    label.textContent='XYZ'[i];group.append(label);
+    const title=element('title',{});title.textContent=group.getAttribute('aria-label');group.append(title);
+    group.onclick=()=>snap(i);
+    group.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();snap(i)}};
+  }
+  return {group,line,dot,label,i,front};
+});
+let shape='';
+function axisDrawing(){
+  const key=model.q.join(',');
+  if(key===shape)return;
+  shape=key;
+  for(const w of widgets){
+    const v=[0,0,0];v[w.i]=w.front?1:-1;
+    const [x,y,z]=rot(model.q,v);
+    w.z=z;w.x=x*39;w.y=-y*39;
+  }
+  const tips=widgets.filter(w=>w.front).sort((u,v)=>u.i-v.i);
+  for(const u of tips)for(const v of tips)if(u.i>v.i){
+    const dx=v.x-u.x,dy=v.y-u.y,d=hypot(dx,dy);
+    if(d<25){
+      const move=(25-d)*.5,angle=d>.01?atan2(dy,dx):atan2(u.x,-u.y);
+      const a=move*cos(angle),b=move*sin(angle);
+      u.x-=a;u.y-=b;v.x+=a;v.y+=b;
+    }
+  }
+  for(const w of widgets){
+    const a=w.x,b=w.y;
+    w.group.setAttribute('opacity',w.front ? .88+.12*w.z : .34+.14*w.z);
+    w.line.setAttribute('x2',a);w.line.setAttribute('y2',b);
+    for(const circle of w.group.querySelectorAll('circle')){circle.setAttribute('cx',a);circle.setAttribute('cy',b)}
+    w.label.setAttribute('x',a);w.label.setAttribute('y',b);
+  }
+  for(const w of widgets.sort((a,b)=>a.z-b.z))$('axes').append(w.group);
+}
+
+function graphics(gl){
+  if(!gl.getExtension('EXT_color_buffer_float'))throw Error('Half-float targets unavailable');
+  const fieldFormat=gl.getExtension('OES_texture_float_linear')?gl.RGBA32F:gl.RGBA16F;
+  function shader(id,kind){
+    const c=gl.createShader(kind);
+    gl.shaderSource(c,document.getElementById(id).textContent.trim());gl.compileShader(c);
+    if(!gl.getShaderParameter(c,gl.COMPILE_STATUS))throw Error(id+': '+gl.getShaderInfoLog(c));
+    return c;
+  }
+  const vertex=shader('vertex',gl.VERTEX_SHADER);
+  function program(id){
+    const p=gl.createProgram();
+    gl.attachShader(p,vertex);gl.attachShader(p,shader(id,gl.FRAGMENT_SHADER));
+    gl.linkProgram(p);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+    const locations={};
+    for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){
+      const key=gl.getActiveUniform(p,i).name.split('[')[0];
+      locations[key]=gl.getUniformLocation(p,key);
+    }
+    return {p,...locations};
+  }
+  const field=program('solve'),light=program('light'),finish=program('finish');
+  const crystal=program('crystal');
+  let a,b,c,base,scratch,backdrop,fixedKey,plateKey;
+  const TEX=gl.TEXTURE_2D,FB=gl.FRAMEBUFFER;
+  function create(w,h,scalar=false,format=fieldFormat){
+    const tex=gl.createTexture(),fb=gl.createFramebuffer();
+    gl.bindTexture(TEX,tex);
+    gl.texStorage2D(TEX,scalar?min(8,Math.floor(Math.log2(max(w,h)))+1):1,scalar?gl.R16F:format,w,h);
+    gl.texParameteri(TEX,gl.TEXTURE_MIN_FILTER,scalar?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+    gl.texParameteri(TEX,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(TEX,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(TEX,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(FB,fb);
+    gl.framebufferTexture2D(FB,gl.COLOR_ATTACHMENT0,TEX,tex,0);
+    if(gl.checkFramebufferStatus(FB)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Framebuffer setup');
+    return {tex,fb,w,h};
+  }
+  function bind(pass,input,output,extra){
+    gl.useProgram(pass.p);
+    gl.bindFramebuffer(FB,output?output.fb:null);
+    gl.viewport(0,0,output?output.w:c.w,output?output.h:c.h);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(TEX,extra?.tex||null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(TEX,input?.tex||null);
+  }
+  const run=()=>gl.drawArrays(gl.TRIANGLES,0,3);
+  return s=>{
+    const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+    const reset=!c||w!==c.w||h!==c.h;
+    if(reset){
+      if(c)for(const t of [a,b,c,base,scratch,backdrop]){gl.deleteTexture(t.tex);gl.deleteFramebuffer(t.fb)}
+      const scale=min(.58,970/max(w,h));
+      const sw=max(4,Math.round(w*scale)),sh=max(4,Math.round(h*scale));
+      a=create(sw,sh);b=create(sw,sh);c=create(w,h,true);
+      base=create(sw,sh);scratch=create(sw,sh);backdrop=create(w,h,false,gl.RGBA8);
+    }
+    function solve(body,accumulate){
+      bind(field,a,accumulate?scratch:b,base);
+      gl.uniform1i(field.baseField,1);
+      gl.uniform1i(field.accumulate,accumulate?1:0);
+      gl.uniform2fv(field.span,s.span);
+      gl.uniform1i(field.count,body.count);
+      if(body.count)gl.uniform3fv(field.source,body.points);
+      gl.uniform1f(field.dt,s.dt);
+      gl.uniform1i(field.fresh,s.fresh||reset?1:0);
+      run();
+    }
+    // Cache the unnormalized field of all magnets except the one being edited.
+    if(reset||fixedKey!==s.key){
+      gl.bindFramebuffer(FB,base.fb);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+      for(const other of s.fixed){solve(other,true);[base,scratch]=[scratch,base]}
+      fixedKey=s.key;
+    }
+    solve(s.current,false);
+    [a,b]=[b,a];
+    bind(light,a,c);
+    gl.uniform2fv(light.span,s.span);
+    gl.uniform1f(light.density,s.density);
+    gl.uniform1f(light.pixel,s.span[0]/w);
+    gl.uniform4fv(light.lamp,s.lights);
+    gl.uniform1i(light.lamps,s.lampCount);
+    run();
+    const key=[s.lampCount,s.phase,s.glass,s.density].join();
+    if(reset||key!==plateKey){
+      bind(crystal,null,backdrop);
+      gl.uniform2fv(crystal.span,s.span);
+      gl.uniform1f(crystal.pixel,s.span[0]/w);
+      gl.uniform1f(crystal.glass,s.glass);
+      gl.uniform1f(crystal.density,s.density);
+      gl.uniform1f(crystal.phase,s.phase);
+      gl.uniform1i(crystal.lamps,s.lampCount);
+      run();plateKey=key;
+    }
+    bind(finish,c,null,backdrop);
+    gl.generateMipmap(TEX);
+    gl.uniform1i(finish.plate,1);
+    gl.uniform2fv(finish.span,s.span);
+    gl.uniform1f(finish.pixel,s.span[0]/w);
+    run();
+  };
+}
+
+// The CPU path samples the same 3D field on a coarse grid. The narrow peaks
+// of the optical response are resolved at pixel resolution between grid nodes.
+function software(canvas) {
+  const ctx=canvas.getContext('2d',{alpha:false}), tau=2*Math.PI;
+  const smooth=t=>t<=0 ? 0 : t>=1 ? 1 : t*t*(3-2*t);
+  const halo=new Float32Array(1025),glint=new Float32Array(1025);
+  let image,field,table,energy,cols,rows,stride,pitch,step;
+  let angle,base,clip,light,bg,layout,brightness,concentration,reset=true;
+
+  function makePlate(w,h,dx,dy) {
+    angle=new Float32Array(w*h); base=new Float32Array(w*h);
+    clip=new Float32Array(w*h); light=new Float32Array(w*h);
+    bg=new Uint8ClampedArray(4*w*h);
+    const px=Math.max(dx,dy);
+    for(let j=0;j<h;j++) for(let i=0;i<w;i++) {
+      const t=j*w+i,x=(i+.5-w*.5)*dx,y=(h*.5-j-.5)*dy;
+      const r=Math.sqrt(x*x+y*y),edge=4.10-r;
+      bg[4*t+3]=255;
+      clip[t]=smooth((4.04-r)/px);
+      if(edge<=0)continue;
+      angle[t]=Math.atan2(y,x)/tau;
+      const rim=(edge-.027)/Math.max(.009,.66*px);
+      const echo=(edge-.145)/Math.max(.013,.72*px);
+      const u=r/4.1;
+      base[t]=smooth(edge/px)*(.101+.17*u*u*u+.12/(1+34*edge*edge)
+        +.58/(1+rim*rim)+.092/(1+echo*echo));
+    }
+    layout=null; brightness=-1;
+  }
+
+  // Only the two adjacent LEDs contribute appreciably to a local flare.
+  // Angles are cached so the light ring can rotate without repeating atan2.
+  function glass(w,h,dx,dy,lamps,L,g) {
+    if(g===0&&brightness===0)return;
+    let moved=!layout||layout.length!==4*L;
+    for(let k=0;!moved&&k<4*L;k++) moved=lamps[k]!==layout[k];
+    if(!moved&&brightness===g)return;
+    if(moved&&g>0) {
+      layout=lamps.slice(0,L*4);
+      const phase=Math.atan2(lamps[1],lamps[0])/tau;
+      const weights=new Float32Array(L);
+      let sum=0;
+      for(let i=0;i<L;i++) {
+        weights[i]=Math.min(1.24,Math.sqrt(Math.max(0,lamps[4*i+2])*(L/15)**.6));
+        sum+=weights[i];
+      }
+      const ambient=Math.min(1.22,Math.sqrt(sum/15));
+      const size=Math.max(.029,1.03*dx),px=Math.max(dx,dy);
+      for(let j=0;j<h;j++) for(let i=0;i<w;i++) {
+        const t=j*w+i;
+        if(!base[t])continue;
+        const x=(i+.5-w*.5)*dx,y=(h*.5-j-.5)*dy;
+        const a=(angle[t]-phase)*L+L,k=Math.floor(a),blend=smooth(a-k);
+        let intensity=0;
+        for(let q=0;q<2;q++) {
+          const id=(k+q)%L,p=4*id;
+          const u=4-.25*(lamps[p]*x+lamps[p+1]*y);
+          const v=.25*(lamps[p]*y-lamps[p+1]*x),d2=u*u+v*v;
+          const beam=.051+.29*Math.max(0,u);
+          const side=beam*beam/(beam*beam+v*v);
+          const flare=1/(1+d2/(size*size));
+          const haze=.76/(1+58*d2)+.245/(1+4*d2);
+          const inward=.32*side*side*smooth((u+.04)*9)*smooth((3.6-u)/2)/(1+1.45*u*u);
+          intensity+=(q ? blend : 1-blend)*weights[id]*(2.74*flare+haze+inward);
+        }
+        light[t]=ambient*base[t]+intensity*smooth((4.1-Math.sqrt(x*x+y*y))/px);
+      }
+    }
+    brightness=g;
+    for (let t=0;t<light.length;t++) {
+      const a=g*light[t],v=255*a;
+      bg[4*t]=v;
+      bg[4*t+1]=v*(.58+.30*a);
+      bg[4*t+2]=v*(.10+.39*a*a);
+    }
+  }
+
+  return function draw(s) {
+    const w=canvas.width,h=canvas.height,L=s.lampCount,lamps=s.lights,points=s.points;
+    const dx=s.span[0]/w,dy=s.span[1]/h,dt=Math.max(0,s.dt);
+    const density=s.density??1,high=Math.max(0,density-1);
+    const resize=!image||image.width!==w||image.height!==h;
+    if(resize) {
+      image=ctx.createImageData(w,h);
+      makePlate(w,h,dx,dy);
+    }
+    const grid=4+(s.count>128)+(s.count>256)+(s.count>384);
+    if(resize||step!==grid||stride!==L+1) {
+      step=grid;
+      cols=Math.ceil(w/step)+1; rows=Math.ceil(h/step)+1;
+      pitch=(cols-1)*step; stride=L+1;
+      field=new Float32Array(4*cols*rows);
+      table=new Float32Array(stride*cols*rows);
+      energy=new Float32Array(pitch*(rows-1)*step);
+      reset=true;
+    }
+    glass(w,h,dx,dy,lamps,L,s.glass??.38);
+    const dst=image.data;
+    dst.set(bg);
+    if(!density||!s.count||!L) {
+      reset=true;
+      ctx.putImageData(image,0,0);
+      return;
+    }
+    // More suspended particles broaden the diffuse lobe. Multiple scattering
+    // and absorption reduce the contrast of the coherent reflections.
+    if(concentration!==density) {
+      concentration=density;
+      const scatter=(1-Math.exp(-1.27*density))/(1-Math.exp(-1.27));
+      const width=.78+.22*density,attenuation=Math.exp(-.81*high);
+      for(let i=0;i<=1024;i++) {
+        const q=-i*i/(1024*1024);
+        halo[i]=scatter*(.168*2**(q/(.067*width*width))/(1+.28*high)
+                        +.125*2**(q/(.0038*width*width))*attenuation);
+        glint[i]=.57*scatter*attenuation*2**(16*q);
+      }
+    }
+    energy.fill(0);
+    const cutoff=4.04+step*Math.sqrt(dx*dx+dy*dy);
+    for(let j=0;j<rows;j++) for(let i=0;i<cols;i++) {
+      const x=(i*step+.5-w*.5)*dx,y=(h*.5-j*step-.5)*dy;
+      if(x*x+y*y>cutoff*cutoff)continue;
+      let bx=0,by=0,bz=0;
+      for(let q=0;q<6*s.count;q+=6) {
+        const u=x-points[q],v=y-points[q+1],z=-points[q+2];
+        const a=points[q+3],b=points[q+4],c=points[q+5];
+        const r2=Math.max(1e-12,u*u+v*v+z*z),inv=1/(r2*Math.sqrt(r2));
+        const k=3*(u*a+v*b+z*c)/r2;
+        bx+=(u*k-a)*inv; by+=(v*k-b)*inv; bz+=(z*k-c)*inv;
+      }
+      const idx=j*cols+i,t=idx*stride,f=idx*4;
+      let mag=Math.sqrt(bx*bx+by*by+bz*bz);
+      const inv=1/Math.max(mag,1e-12);
+      bx*=inv; by*=inv; bz*=inv;
+      if(!reset&&!s.fresh) {
+        const lag=.022+.135/(1+7.6*mag),retain=Math.exp(-dt/lag);
+        bx+=(field[f]-bx)*retain;
+        by+=(field[f+1]-by)*retain;
+        bz+=(field[f+2]-bz)*retain;
+        mag+=(field[f+3]-mag)*Math.exp(-dt/(lag*.72));
+      }
+      field[f]=bx; field[f+1]=by; field[f+2]=bz; field[f+3]=mag;
+      const order=Math.sqrt(bx*bx+by*by+bz*bz),norm=1/Math.max(.00001,order);
+      bx*=norm; by*=norm; bz*=norm;
+      const view=(22*bz-x*bx-y*by)/Math.sqrt(484+x*x+y*y);
+      const strength=Math.max(0,mag-.018);
+      table[t]=1.5*strength/(.37+strength)*smooth(strength/.097)*(.44*order+.56*smooth((order-.58)/.415));
+      for(let k=0;k<L;k++) {
+        const l=k*4,u=lamps[l]-x,v=lamps[l+1]-y;
+        table[t+k+1]=view+lamps[l+3]*(bx*u+by*v)/Math.sqrt(u*u+v*v+1e-12);
+      }
+    }
+    reset=false;
+    const blur=.30+.000017/(dx*dx),spread=1+.28*high;
+    for(let j=0;j<rows-1;j++) for(let i=0;i<cols-1;i++) {
+      const tl=(j*cols+i)*stride,tr=tl+stride,bl=tl+cols*stride,br=bl+stride;
+      if(table[tl]+table[tr]+table[bl]+table[br]<=0)continue;
+      const startPixel=(j*pitch+i)*step;
+      for(let k=1;k<=L;k++) {
+        const a=table[tl+k],b=table[tr+k],c=table[bl+k],d=table[br+k];
+        if(Math.min(a,b,c,d)>.99||Math.max(a,b,c,d)<-.99)continue;
+        const gx=(b-a+d-c)/(2*step),gy=(c-a+d-b)/(2*step);
+        const width=spread*Math.sqrt(1.4e-6+blur*(gx*gx+gy*gy));
+        const peak=Math.min(1,.012/width),lens=256/width,power=lamps[k*4-2];
+        for(let v=0;v<step;v++) {
+          const mix=v/step,start=a+mix*(c-a),inc=(b+mix*(d-b)-start)/step;
+          for(let u=0;u<step;u++) {
+            const f=Math.abs(start+u*inc);
+            const glow=f<1 ? halo[(1024*f+.5)|0] : 0;
+            const spec=f*lens<1024 ? peak*glint[(f*lens+.5)|0] : 0;
+            energy[startPixel+v*pitch+u]+=power*(glow+spec);
+          }
+        }
+      }
+      for(let v=0;v<step&&j*step+v<h;v++) {
+        const mix=v/step,a=table[tl]+mix*(table[bl]-table[tl]);
+        const inc=(table[tr]+mix*(table[br]-table[tr])-a)/step;
+        for(let u=0;u<step&&i*step+u<w;u++) {
+          const t=(j*step+v)*w+i*step+u,p=4*t;
+          const e=energy[startPixel+v*pitch+u]*(a+inc*u)*clip[t];
+          dst[p]+=255*e;
+          dst[p+1]+=255*e*(.531+.086*e);
+          dst[p+2]+=255*e*(.029+.097*e+.008*e*e);
+        }
+      }
+    }
+    ctx.putImageData(image,0,0);
+  };
+}
+
+const root=document.body,typ=[...$('types').children],names=typ.map(t=>t.textContent.trim());
+const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
+const fixed='固定位置',pinned='已固定';
+let canvas=$('cell'),draw,gpu=true;
+let raf=0,prev=0,movedAt=0,instant=false,poseDirty=true;
+function init(){
+  let gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:true});
+  try{
+    if(!gl)throw Error('No WebGL2');
+    draw=graphics(gl);
+  }catch(e){
+    if(gl)console.warn(e);
+    gpu=false;
+    const temp=canvas.cloneNode(false);canvas.replaceWith(temp);canvas=temp;
+    draw=software(canvas);
+  }
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(raf);raf=0;draw=null});
+  canvas.addEventListener('webglcontextrestored',()=>{draw=graphics(gl);resize()});
+}
+function resize(){
+  const side=canvas.clientWidth;
+  if(!side)return;
+  const px=gpu?min(1820,Math.round(side*bound(devicePixelRatio,1.85,2.5))):min(606,Math.round(side*1.5));
+  if(canvas.width!==px||canvas.height!==px)canvas.width=canvas.height=px;
+  changed(true);
+}
+function changed(now=false){
+  movedAt=performance.now();poseDirty=true;instant=instant||now;
+  if(!raf&&draw&&!document.hidden)raf=requestAnimationFrame(frame);
+}
+function frame(ms){
+  raf=0;
+  if(!draw||document.hidden)return;
+  if(prev&&ms-prev<9.5&&!instant){raf=requestAnimationFrame(frame);return}
+  const finish=instant||ms-movedAt>820;
+  s.dt=prev?bound(.001*(ms-prev),.001,.05):.016;
+  s.fresh=finish;
+  prev=finish?0:ms;instant=false;
+  if(poseDirty){prepare();axisDrawing();positionMarkers();poseDirty=false}
+  draw(s);
+  if(!finish)raf=requestAnimationFrame(frame);
+}
+function positionMarkers(){
+  for(const dot of $('markers').children){
+    const b=dot.magnet;
+    dot.style.left=(.5+b.x/diameter)*100+'%';dot.style.top=(.5-b.y/diameter)*100+'%';
+    dot.classList.toggle('active',b===model);
+    dot.style.pointerEvents=b===model&&!b.locked?'none':'auto';
+  }
+}
+function mark(){
+  $('markers').replaceChildren();
+  if(bodies.length===1)return;
+  for(const b of bodies){
+    if(!b.visible)continue;
+    const dot=document.createElement('button');
+    dot.magnet=b;dot.className='marker';dot.textContent=b.id;
+    dot.title='拖动 '+b.id+' 号磁铁';dot.setAttribute('aria-label',dot.title);
+    dot.oncontextmenu=e=>e.preventDefault();
+    dot.onpointerdown=e=>{
+      if(b!==model){enterControls(e);pick(b,true)}
+      onDown(e,e.button===2?2:1);
+    };
+    dot.onclick=e=>{if(e.detail===0)pick(b)};
+    $('markers').appendChild(dot);
+  }
+  positionMarkers();
+}
+function meter(id,value){
+  const input=$(id);
+  if(value!==undefined)input.value=value;
+  const v=Number(input.value);
+  input.style.setProperty('--v',((v-input.min)/(input.max-input.min))*100+'%');
+  input.nextElementSibling.textContent=id==='lamps'?v+' 颗':id==='glass'?v+'%':
+    ['yaw','pitch','roll'].includes(id)?v+'°':(v/100).toFixed(2)+'×';
+}
+function lightUI(){
+  meter('lamps',s.lampCount);meter('density',s.density*100);meter('glass',s.glass*100);
+  $('link').checked=s.linked;
+}
+function poseUI(){
+  meter('strength',model.strength*100);meter('distance',model.z*100);
+  angles().forEach((v,i)=>meter(['yaw','pitch','roll'][i],v));
+}
+function updatePose(){poseUI();changed()}
+function populate(){
+  const top=$('items').scrollTop;
+  $('items').replaceChildren();
+  for(const b of bodies){
+    const name=names[b.type]+' '+String(b.id).padStart(2,'0');
+    const row=document.createElement('div');
+    row.dataset.id=b.id;row.className='item'+(b===model?' chosen':'')+(b.visible?'':' off');
+    const sub=b.visible?(b.locked?'已固定':'跟随鼠标')+' · '+(b.sign>0?'正向':'反向'):'已隐藏';
+    row.innerHTML='<button class="pick" aria-current="'+(b===model)+'" title="选中'+name+'">'+typ[b.type].firstElementChild.outerHTML+'<span>'+name+'<em>'+sub+'</em></span></button>'+
+      '<button class="visibility" title="'+(b.visible?'隐藏':'显示')+name+'">'+icon(b.visible?'show':'hide')+'</button>'+
+      '<button class="remove" title="移除'+name+'">'+icon('close')+'</button>';
+    const [choose,eye,remove]=row.children;
+    choose.onclick=()=>{pick(b);panel()};
+    eye.onclick=()=>{b.visible=!b.visible;b.locked=true;refresh()};
+    remove.disabled=bodies.length===1;
+    if(remove.disabled)remove.title='可用眼睛图标隐藏最后一块磁铁';
+    remove.onclick=()=>{
+      bodies.splice(bodies.indexOf(b),1);
+      if(b===model)model=bodies[bodies.length-1];
+      refresh();
+    };
+    $('items').appendChild(row);
+  }
+  $('count').textContent=bodies.length+' / '+limit;
+  $('items').scrollTop=top;
+  $('add').disabled=bodies.length>=limit;
+  $('addTip').textContent=$('add').disabled?'已放满 8 块，移除后可继续添加。':'添加后，已有磁铁会固定在原位。';
+}
+function refresh(keepDots=false){
+  savePosition();populate();
+  if(!keepDots)mark();else positionMarkers();
+  $('current').textContent=names[model.type]+' '+String(model.id).padStart(2,'0')+(model.visible?'':' · 隐藏');
+  typ.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===model.type)));
+  $('pin').setAttribute('aria-pressed',String(model.locked));
+  $('pin').innerHTML=icon(model.locked?'push':'follow')+(model.locked?pinned:fixed);
+  $('reverse').setAttribute('aria-pressed',String(model.sign===-1));
+  $('reverse').innerHTML=icon('flip')+(model.sign===-1?'已反转':'反转磁极');
+  root.classList.toggle('locked',model.locked);poseUI();lightUI();changed(true);
+}
+function pick(b,keepDots=false){
+  if(model!==b)model.locked=true;
+  model=b;refresh(keepDots);
+}
+function pin(state=!model.locked){
+  model.locked=state;if(!state)model.visible=true;refresh();
+}
+function select(i){model.type=i;model.visible=true;refresh();panel()}
+function reverse(){model.sign*=-1;refresh()}
+function add(){
+  if(bodies.length>=limit)return;
+  appendMagnet();refresh();$('items').scrollTop=$('items').scrollHeight;panel();
+}
+function resetPose(){
+  model.z=1;model.q=axis(2,0);model.strength=1;if(s.linked)s.phase=PI/2;
+  refresh();
+}
+function clearLight(){
+  s.lampCount=15;s.density=1;s.glass=.38;s.phase=PI/2;s.linked=bodies.length===1;
+  lightUI();changed(true);
+}
+function reset(){arrangement(0);clearLight();refresh();panel()}
+function panel(name){
+  const narrow=getComputedStyle($('listToggle')).display!=='none';
+  for(const [side,toggle] of [['left','listToggle'],['right','lightToggle']]){
+    const open=narrow&&name===side;
+    $(side).classList.toggle('open',open);$(toggle).setAttribute('aria-expanded',String(open));
+  }
+  $('shade').hidden=!narrow||!name;
+}
+function hideTools(){panel();root.classList.toggle('clean');resize()}
+async function fullscreen(){
+  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+  catch{if(!root.classList.contains('clean'))hideTools()}
+}
+function inputs(){
+  for(const [id,k,div] of [['lamps','lampCount',1],['density','density',100],['glass','glass',100]]){
+    $(id).oninput=()=>{meter(id);s[k]=Number($(id).value)/div;changed(true)};
+  }
+  $('link').onchange=()=>{s.linked=$('link').checked};
+  const euler=['yaw','pitch','roll'];
+  let oldRoll;
+  euler.forEach(id=>{
+    $(id).oninput=()=>{
+      const [y,x,z]=euler.map(i=>Number($(i).value)*deg);
+      if(s.linked&&id==='roll')s.phase=(s.phase+z-(oldRoll??angles()[2]*deg))%TAU;
+      oldRoll=z;
+      model.q=unit(multiply(axis(2,z),multiply(axis(0,x),axis(1,y))));
+      meter(id);changed();
+    };
+    $(id).onchange=()=>{oldRoll=undefined};
+  });
+  $('distance').oninput=()=>distance(Number($('distance').value)/100);
+  $('strength').oninput=()=>{model.strength=Number($('strength').value)/100;meter('strength');changed()};
+  typ.forEach((btn,i)=>btn.onclick=()=>select(i));
+  [...$('presets').children].forEach((btn,i)=>btn.onclick=()=>{arrangement(i+1);refresh();panel()});
+  for(const [id,action] of Object.entries({pin:()=>pin(),add,reverse,reset,clearLight,home:resetPose,full:fullscreen,
+    showUI:hideTools,hideUI:hideTools,shade:()=>panel(),help:()=>{panel();$('guide').showModal()},closeHelp:()=>$('guide').close(),
+    listToggle:()=>panel($('left').classList.contains('open')?'':'left'),
+    lightToggle:()=>panel($('right').classList.contains('open')?'':'right')}))$(id).onclick=action;
+  $('guide').onclick=e=>{
+    const r=$('guide').getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('guide').close();
+  };
+}
+
+let held=[0,0],restTimer,drag=null,afterDrag=null;
+const keys=new Set(),contacts=new Map();
+function savePosition(){
+  clearTimeout(restTimer);held=[model.x,model.y];
+}
+function enterControls(e){
+  if(e.pointerType==='touch'||model.locked||drag||e.buttons)return;
+  clearTimeout(restTimer);
+  if(held[0]!==model.x||held[1]!==model.y){
+    [model.x,model.y]=held;changed();
+  }
+}
+function follow(x,y){
+  const rect=canvas.getBoundingClientRect();
+  const u=((x-rect.left)/rect.width-.5)*diameter,v=(.5-(y-rect.top)/rect.height)*diameter;
+  if(hypot(u,v)>4.14)return;
+  model.x=u;model.y=v;project(model);changed();
+  clearTimeout(restTimer);restTimer=setTimeout(savePosition,165);
+}
+function gesture(){
+  const [a,b]=contacts.values();
+  return b?{x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,r:hypot(b.x-a.x,b.y-a.y),a:atan2(a.y-b.y,b.x-a.x)}:{x:a.x,y:a.y,r:0,a:0};
+}
+function startGesture(which,skipTap=false){
+  const p=gesture();drag={which,start:p,last:p,moved:skipTap};
+  root.classList.add('drag');
+}
+function onDown(e,button=e.button){
+  if(e.button>2)return;
+  e.preventDefault();canvas.setPointerCapture(e.pointerId);
+  savePosition();
+  contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  startGesture(button,contacts.size>1);
+}
+function onMove(e){
+  if(!drag){
+    if(model.locked||!model.visible||e.pointerType==='touch'||e.buttons||$('guide').open||!$('shade').hidden)return;
+    if(afterDrag&&hypot(e.clientX-afterDrag[0],e.clientY-afterDrag[1])<8)return;
+    if(!(e.movementX||e.movementY)&&e.clientX===0&&e.clientY===0)return;
+    afterDrag=null;follow(e.clientX,e.clientY);return;
+  }
+  if(!contacts.has(e.pointerId))return;
+  contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const cur=gesture(),p=drag.last,dx=cur.x-p.x,dy=cur.y-p.y;
+  if(!drag.moved&&hypot(cur.x-drag.start.x,cur.y-drag.start.y)<2)return;
+  drag.moved=true;drag.last=cur;
+  if(contacts.size>1){
+    const angle=cur.a-p.a;
+    if(p.r>5&&cur.r>5){distance(model.z*cur.r/p.r);twist(0,0,atan2(sin(angle),cos(angle)))}
+    return;
+  }
+  const k=PI/min(540,.75*canvas.clientWidth)*(e.shiftKey?.18:1);
+  if(drag.which===1){
+    const scale=diameter/canvas.clientWidth;
+    model.x+=dx*scale;model.y-=dy*scale;project(model);changed();
+  }else if(drag.which===2||keys.has('KeyZ'))twist(0,0,(-dx+dy*.42)*k*1.25);
+  else if(keys.has('KeyY'))twist(k*dx,0,0);
+  else if(keys.has('KeyX'))twist(0,k*dy,0);
+  else twist(k*dx,k*dy,0);
+}
+function onUp(e){
+  if(!contacts.delete(e.pointerId)||!drag)return;
+  if(contacts.size){startGesture(0,true);return}
+  if(!drag.moved&&e.type==='pointerup'&&drag.which===0&&!model.locked)follow(e.clientX,e.clientY);
+  savePosition();
+  afterDrag=[e.clientX,e.clientY];
+  drag=null;root.classList.remove('drag');
+}
+function keyboard(e){
+  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||$('guide').open)return;
+  if(e.code==='Space'&&e.target.closest('button,input[type=checkbox]')&&e.target.matches(':focus-visible')&&e.target.dataset.keyboard==='1')return;
+  if(e.code==='Home'&&tabFocus&&e.target.closest('input'))return;
+  keys.add(e.code);
+  if(/^Digit[1-5]$/.test(e.code)){select(Number(e.code.slice(-1))-1);return}
+  const command={
+    Space:()=>pin(),KeyR:resetPose,KeyF:fullscreen,KeyH:hideTools,KeyA:add,KeyV:reverse,
+    Escape:()=>{if(root.classList.contains('clean'))hideTools();else panel()},
+    Home:()=>{model.x=model.y=0;savePosition();changed()},KeyM:()=>select((model.type+1)%5),
+    Numpad1:()=>snap(2),Numpad3:()=>snap(0),Numpad7:()=>snap(1),
+    Slash:()=>{if(e.shiftKey)$('guide').showModal()}
+  }[e.code];
+  if(command){e.preventDefault();command()}
+}
+init();inputs();refresh();resize();
+canvas.addEventListener('pointerdown',e=>onDown(e));
+canvas.addEventListener('pointermove',onMove);
+for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,onUp);
+canvas.addEventListener('pointerleave',e=>{
+  if(!e.relatedTarget?.closest?.('.marker'))enterControls(e);
+});
+for(const el of document.querySelectorAll('aside,header,footer,#axes,#showUI'))el.addEventListener('pointerenter',enterControls);
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+  distance(model.z*exp(bound(dy,-180,180)*(e.shiftKey?.0002:.0011)));savePosition();
+},{passive:false});
+let tabFocus=false;
+document.addEventListener('pointerdown',()=>{tabFocus=false},true);
+document.addEventListener('keydown',e=>{if(e.code==='Tab')tabFocus=true},true);
+document.addEventListener('focusin',e=>{e.target.dataset.keyboard=tabFocus?'1':'0'});
+window.addEventListener('keydown',keyboard);
+window.addEventListener('keyup',e=>keys.delete(e.code));
+window.addEventListener('blur',()=>{keys.clear();contacts.clear();drag=null;root.classList.remove('drag')});
+window.addEventListener('resize',()=>{panel();resize()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)changed(true)});
+new ResizeObserver(resize).observe($('square'));
+
+})();
+</script>
+</body>
+</html>
